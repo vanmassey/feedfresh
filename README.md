@@ -1,5 +1,7 @@
 # feedfresh
 
+[![Tests](https://github.com/vanmassey/feedfresh/actions/workflows/tests.yml/badge.svg)](https://github.com/vanmassey/feedfresh/actions/workflows/tests.yml)
+
 Check whether an RSS, Atom, or JSON Feed is still publishing. `feedfresh` reports the age of its newest dated item as a simple Python CLI, with no runtime dependencies.
 
 ## Example
