@@ -1,6 +1,6 @@
 # feedfresh
 
-Is a feed still publishing? `feedfresh` fetches an RSS, Atom, or JSON Feed and reports the age of its newest dated item. It is a small, dependency-free Python CLI for checking feeds in a terminal, script, or scheduled job.
+Check whether an RSS, Atom, or JSON Feed is still publishing. `feedfresh` reports the age of its newest dated item as a simple Python CLI, with no runtime dependencies.
 
 ## Example
 
@@ -39,6 +39,15 @@ python -m pip install .
 - JSON Feed 1.x (`date_modified`, with a `date_published` fallback)
 
 `feedfresh` uses the newest usable item date rather than the feed-level build date. A feed with no items or no dated items returns an error, since it cannot give a meaningful freshness result. It fetches at most 10 MiB and rejects XML documents containing a DTD or entity declaration.
+
+## Tests
+
+Run the automated tests with Python's standard library:
+
+```sh
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```
 
 ## License
 
