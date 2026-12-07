@@ -3,6 +3,7 @@ import datetime as dt
 import io
 import json
 import unittest
+import urllib.error
 from unittest import mock
 
 from feedfresh.cli import main as cli_main
@@ -95,8 +96,37 @@ class FreshnessTests(unittest.TestCase):
                 inspect_feed("https://example.com/feed.xml", 3600, now=NOW)
 
     def test_refuses_non_http_urls(self):
-        with self.assertRaisesRegex(FeedError, "http:// or https://"):
-            fetch("file:///etc/passwd")
+        for url in ("file:///etc/passwd", "ftp://example.com/feed", "http:///missing-host"):
+            with self.subTest(url=url), self.assertRaisesRegex(FeedError, "http:// or https://"):
+                fetch(url)
+
+    def test_fetch_reads_at_most_one_byte_over_limit(self):
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, size):
+                self.requested = size
+                return b"x" * size
+        response = Response()
+        with mock.patch("feedfresh.core.urllib.request.urlopen", return_value=response):
+            with self.assertRaisesRegex(FeedError, "10 MiB limit"):
+                fetch("https://example.com/feed")
+        self.assertEqual(response.requested, 10 * 1024 * 1024 + 1)
+
+    def test_fetch_reports_http_errors_without_response_body(self):
+        error = urllib.error.HTTPError("https://example.com/feed", 503, "Unavailable", {}, None)
+        with mock.patch("feedfresh.core.urllib.request.urlopen", side_effect=error):
+            with self.assertRaisesRegex(FeedError, "HTTP 503"):
+                fetch("https://example.com/feed")
+
+    def test_fetch_reports_url_and_timeout_errors(self):
+        with mock.patch("feedfresh.core.urllib.request.urlopen", side_effect=urllib.error.URLError("offline")):
+            with self.assertRaisesRegex(FeedError, "could not fetch feed"):
+                fetch("https://example.com/feed")
+        with mock.patch("feedfresh.core.urllib.request.urlopen", side_effect=TimeoutError()):
+            with self.assertRaisesRegex(FeedError, "timed out after 15 seconds"):
+                fetch("https://example.com/feed")
 
 
 class CliTests(unittest.TestCase):
